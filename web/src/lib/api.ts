@@ -1,6 +1,6 @@
 import { NO_NAVEGADOR, pedirAoMotor, type RespostaMotor } from "./motor";
 import type {
-  Area, Base, Comparacao, Contagem, Esquema, Filtro, Grafico, PaginaLinhas, Papel, Passo, PedidoGrafico, PreviaFormula, PontaRelacao, ResultadoCopia, ResultadoSql, Saude, TipoGrao,
+  Area, Base, Comparacao, Contagem, Esquema, Filtro, Grafico, PaginaLinhas, Passo, PedidoGrafico, PreviaFormula, PontaRelacao, ResultadoCopia, ResultadoSql, Saude, TipoGrao,
 } from "./tipos";
 
 export const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
@@ -126,7 +126,7 @@ export const trocarAba = (sessao: string, tabela: string, aba: string) => enviar
 export const carregarAbas = (sessao: string, tabela: string) => pedir<Area>(`${t(sessao, tabela)}/abas`, { method: "POST" });
 
 // Normalização e sandbox
-export const normalizar = (sessao: string, tabela: string, receita: Passo[], papeis: Record<string, Papel>) =>
+export const normalizar = (sessao: string, tabela: string, receita: Passo[], papeis: Record<string, string>) =>
   enviarJson<Area>(`${t(sessao, tabela)}/normalizar`, { receita, papeis });
 export const acrescentarPasso = (sessao: string, tabela: string, passo: Passo) =>
   enviarJson<Area>(`${t(sessao, tabela)}/passos`, { passo });
@@ -152,7 +152,6 @@ export function contarTermo(sessao: string, tabela: string, coluna: string, term
 // Base de análise
 export const escolherBase = (sessao: string, base: Base) => enviarJson<Area>(`${s(sessao)}/base`, base);
 export const reanalisar = (sessao: string) => pedir<Area>(`${s(sessao)}/reanalisar`, { method: "POST" });
-export const trocarPapeis = (sessao: string, papeis: Record<string, Papel>) => enviarJson<Area>(`${s(sessao)}/papeis`, { papeis });
 export const calcularGrafico = (sessao: string, pedido: Partial<Grafico>) => enviarJson<Grafico>(`${s(sessao)}/grafico`, pedido);
 export const criarGraficoLivre = (sessao: string, pedido: PedidoGrafico) => enviarJson<Area>(`${s(sessao)}/graficos-livres`, pedido);
 export const trocarGraficoLivre = (sessao: string, id: string, pedido: PedidoGrafico) =>
@@ -182,6 +181,8 @@ export const combinar = (sessao: string, tabelas: string[], nome: string, semDup
   enviarJson<Area>(`${s(sessao)}/combinar`, { tabelas, nome, sem_duplicatas: semDuplicatas });
 
 // Comparar arquivos
+export const trocarNaturezas = (sessao: string, tabela: string, papeis: Record<string, string>) =>
+  enviarJson<Area>(`${t(sessao, tabela)}/naturezas`, { papeis });
 export const comparar = (sessao: string) => pedir<Comparacao>(`${s(sessao)}/comparacao`);
 export const copiarReceita = (sessao: string, destino: string, origem: string) =>
   enviarJson<Area & { copia: ResultadoCopia }>(`${t(sessao, destino)}/copiar-receita`, { origem });

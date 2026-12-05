@@ -22,6 +22,9 @@ export type Leitura = {
 
 export type Papel = "metrica" | "categoria" | "data" | "id" | "indicador" | "texto" | "ignorar";
 
+/* O que é a coluna, como a triagem pergunta (engine/natureza.py): decide papel, agregação e R$ juntos. */
+export type Natureza = "dinheiro" | "soma" | "media" | "percentual" | "data" | "codigo" | "grupo" | "sim_nao" | "texto" | "ignorar";
+
 export type PerfilColuna = {
   posicao: number;
   nome: string;
@@ -37,6 +40,8 @@ export type PerfilColuna = {
   com_espacos: number;
   misto: boolean;
   exemplos: string[];
+  natureza?: Natureza;
+  escolhida?: boolean;
 };
 
 export type Perfil = {
@@ -136,7 +141,8 @@ export type Tabela = {
   arquivo: Leitura;
   perfil: Perfil | null;
   sugestoes: Sugestao[];
-  papeis: Record<string, Papel>;
+  /* O que o usuário disse de cada coluna: uma Natureza (ou um Papel, em sessões antigas). */
+  papeis: Record<string, Natureza | Papel>;
   receita: Passo[] | null;
   manipulacao: Passo[];
   relatorio: Relatorio | null;

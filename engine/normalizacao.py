@@ -16,7 +16,7 @@ from engine.consultas import faixa_normal
 from engine.limites import LOCAL, Limites
 from engine.perfil import Perfil, PerfilColuna
 from engine import manipulacao
-from engine.sql import LINHA, LISTA_VAZIOS, colunas_de, eh_interna, eh_nulo, espacos_comuns, ident, literal, nome_simples
+from engine.sql import LINHA, LISTA_VAZIOS, colunas_de, eh_interna, eh_nulo, ident, literal, nome_simples
 from engine.tipos import FALSOS, RE_MILHAR, RE_UNIDADE, VERDADEIROS
 
 # "1.234" é mil ou um vírgula dois três quatro? Sozinho o texto não diz, então
@@ -43,6 +43,8 @@ CREATE OR REPLACE TEMP MACRO numero_normalizado(s, milhar_ponto) AS CASE
              ELSE s END
     ELSE s
 END;
+CREATE OR REPLACE TEMP MACRO espacos_comuns(texto) AS
+    replace(replace(replace(texto, chr(160), ' '), chr(8239), ' '), chr(8199), ' ');
 CREATE OR REPLACE TEMP MACRO numero_limpo(texto) AS
     regexp_replace(regexp_replace(trim(texto), '__UNIDADE__', '', 'i'), '[R$€£%\s]', '', 'g');
 CREATE OR REPLACE TEMP MACRO para_numero(texto, milhar_ponto) AS
@@ -126,7 +128,8 @@ def garantir_macros(con: duckdb.DuckDBPyConnection) -> None:
 # ----- de passo para SQL -----
 
 def _texto(coluna: str) -> str:
-    return f"trim({espacos_comuns(f'CAST({ident(coluna)} AS VARCHAR)')})"
+    # espacos_comuns: o "R$ 1.299,00" do Excel tem um espaço não separável (ver sql.espacos_comuns)
+    return f"trim(espacos_comuns(CAST({ident(coluna)} AS VARCHAR)))"
 
 
 def _expr_vazios(passo: dict) -> str:

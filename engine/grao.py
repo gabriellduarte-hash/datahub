@@ -85,10 +85,13 @@ def detectar(con, tabela: str, perfil: Perfil) -> Grao:
 
 
 def aplicar(perfil: Perfil, tipo: str) -> None:
-    """Evento mantém a soma; entidade e foto trocam a soma pela média."""
+    """Evento mantém a soma; entidade e foto trocam a soma pela média.
+
+    A coluna em que o usuário disse "Número (soma)" ou "Dinheiro (R$)" continua somando.
+    """
     if tipo in {"entidade", "foto"}:
         for coluna in perfil.colunas:
-            if coluna.papel == "metrica" and coluna.agregacao == "soma":
+            if coluna.papel == "metrica" and coluna.agregacao == "soma" and not coluna.escolhida:
                 coluna.agregacao = "media"
 
 

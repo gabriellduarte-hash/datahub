@@ -463,6 +463,14 @@ def trocar_grao(sessao: str, pedido: PedidoGrao):
         return estado
 
 
+@app.post("/api/sessoes/{sessao}/tabelas/{tabela}/naturezas")
+def trocar_naturezas(sessao: str, tabela: str, pedido: PedidoPapeis):
+    """O que é cada coluna (engine/natureza.py). Refaz o perfil da tabela e, se ela é a base, a análise."""
+    with sessoes.trabalhar(sessao) as (con, estado):
+        areas.trocar_naturezas(con, estado, tabela, pedido.papeis, LIMITES)
+        return estado
+
+
 @app.post("/api/sessoes/{sessao}/papeis")
 def trocar_papeis(sessao: str, pedido: PedidoPapeis):
     """Refaz gráficos e insights com os papéis escolhidos para a base."""

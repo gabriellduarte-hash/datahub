@@ -83,6 +83,8 @@ class PerfilColuna:
     sequencial: bool = False  # inteiros quase seguidos, como 1, 2, 3...
     comprimento_medio: float = 0.0   # em caracteres, na amostra
     exemplos: list[str] = field(default_factory=list)
+    natureza: str = ""        # o que é a coluna, como a triagem mostra (engine/natureza.py)
+    escolhida: bool = False   # a agregação veio da escolha do usuário: o grão não troca
 
 
 @dataclass

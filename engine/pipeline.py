@@ -11,7 +11,7 @@ from pathlib import Path
 import duckdb
 
 from engine import grao as granulo
-from engine import graficos, insights, normalizacao, painel
+from engine import graficos, insights, natureza, normalizacao, painel
 from engine.leitura import ArquivoInvalido, ler
 from engine.limites import LOCAL, LimiteExcedido, Limites
 from engine.normalizacao import Relatorio, ResultadoPasso
@@ -67,6 +67,7 @@ def triar(con: duckdb.DuckDBPyConnection, tabela: str, limites: Limites = LOCAL,
     perfil = _rodar("perfil", lambda: perfilar_tabela(con, tabela, limites), estados)
     sugestoes = []
     if perfil:
+        natureza.anotar(perfil)
         sugestoes = _rodar("normalizacao", lambda: normalizacao.sugerir(con, tabela, perfil, limites), estados) or []
     return {
         "blocos": _lista(estados),
@@ -95,8 +96,8 @@ def reanalisar(con: duckdb.DuckDBPyConnection, receita: list[dict], relatorio: d
 
 
 def _analisar(con, receita, relatorio, papeis, limites, estados, tabela: str = "limpa") -> dict:
-    return analisar(con, tabela, normalizacao.unidades_da_receita(receita), normalizacao.colunas_derivadas(receita),
-                    relatorio, papeis, limites, estados)
+    return analisar(con, tabela, natureza.unidades(normalizacao.unidades_da_receita(receita), papeis),
+                    normalizacao.colunas_derivadas(receita), relatorio, papeis, limites, estados)
 
 
 def analisar(con: duckdb.DuckDBPyConnection, tabela: str, unidades: dict[str, str], derivadas: dict[str, set[str]],
@@ -116,6 +117,7 @@ def analisar(con: duckdb.DuckDBPyConnection, tabela: str, unidades: dict[str, st
     for coluna in perfil.colunas:
         if coluna.nome in (so_media or set()) and coluna.agregacao == "soma":
             coluna.agregacao = "media"
+    natureza.anotar(perfil, unidades, papeis)
 
     lista_graficos = _rodar("graficos", lambda: graficos.sugerir(con, tabela, perfil, unidades, limites, derivadas), estados)
     resultado_insights = _rodar(
@@ -145,20 +147,22 @@ def analisar(con: duckdb.DuckDBPyConnection, tabela: str, unidades: dict[str, st
 
 
 def aplicar_papeis(perfil: Perfil, papeis: dict[str, str] | None) -> None:
-    """O papel escolhido pelo usuário vale mais que o detectado.
+    """O que o usuário disse de cada coluna vale mais que o detectado.
 
-    Marcar ou desmarcar uma data muda o jeito de somar as métricas, então a
-    agregação é refeita.
+    A escolha é uma natureza ("dinheiro", "media"...) ou um papel antigo
+    ("categoria"). Marcar ou desmarcar uma data muda o jeito de somar as
+    métricas, então a agregação é refeita, e por fim vale a da escolha.
     """
     if not papeis:
         return
     for coluna in perfil.colunas:
-        papel = papeis.get(coluna.nome)
+        papel = natureza.papel_de(papeis.get(coluna.nome))
         if papel in PAPEIS:
             coluna.papel = papel
     for coluna in perfil.colunas:
         coluna.agregacao = inferir_agregacao(coluna)
     ajustar_agregacoes(perfil.colunas)
+    natureza.aplicar(perfil, papeis)
 
 
 def _estados_de(lista: list[dict] | None) -> dict:

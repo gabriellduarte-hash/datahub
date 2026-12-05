@@ -9,7 +9,7 @@ import { Tabua } from "@/components/sandbox/Tabua";
 import * as api from "@/lib/api";
 import { aquecerMotor } from "@/lib/motor";
 import { barraAscii } from "@/lib/formato";
-import type { Area, Papel, Tabela } from "@/lib/tipos";
+import type { Area, Natureza, Tabela } from "@/lib/tipos";
 
 type Etapa = "triagem" | "normalizacao" | "sandbox";
 const ETAPAS: { id: Etapa; nome: string }[] = [
@@ -150,16 +150,20 @@ export function Hub() {
     window.scrollTo({ top: 0 });
   });
 
-  const trocarPapel = (coluna: string, papel: Papel) => {
+  /* O que é uma coluna. null volta ao que o hub detectou. Antes da normalização a escolha
+     fica guardada aqui e vai junto com ela; depois, o motor refaz o perfil (e a análise, se é a base). */
+  const trocarNatureza = (coluna: string, escolha: Natureza | null) => {
     if (!area || !ativa) return;
-    const papeis = { ...ativa.papeis, [coluna]: papel };
-    const baseEhAtiva = area.base?.tipo === "tabela" && area.base.id === ativa.id;
-    if (!ativa.relatorio || !baseEhAtiva) {
+    const papeis = { ...ativa.papeis };
+    if (escolha) papeis[coluna] = escolha;
+    else delete papeis[coluna];
+    if (!ativa.relatorio) {
       setArea({ ...area, tabelas: area.tabelas.map((t) => (t.id === ativa.id ? { ...t, papeis } : t)) });
       return;
     }
-    executar("Refazendo gráficos e insights", async () => {
-      receber(await api.trocarPapeis(area.sessao, papeis));
+    const baseEhAtiva = area.base?.tipo === "tabela" && area.base.id === ativa.id;
+    executar(baseEhAtiva ? "Refazendo gráficos e insights" : "Guardando a escolha", async () => {
+      receber(await api.trocarNaturezas(area.sessao, ativa.id, papeis));
     });
   };
 
@@ -254,7 +258,7 @@ export function Hub() {
             ) : null}
             {ativa?.perfil ? (
               <>
-                <BlocoPerfil key={`${ativa.id}-${ativa.versao}`} tabela={ativa} ocupado={Boolean(ocupado)} aoTrocarPapel={trocarPapel} />
+                <BlocoPerfil key={`${ativa.id}-${ativa.versao}`} tabela={ativa} ocupado={Boolean(ocupado)} aoTrocarNatureza={trocarNatureza} />
                 <div className="acoes">
                   <button type="button" className="botao principal" onClick={() => setEtapa("normalizacao")}>Ir para a normalização →</button>
                 </div>

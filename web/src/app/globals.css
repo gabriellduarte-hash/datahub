@@ -542,3 +542,17 @@ input.campo { padding: 6px 9px; }
 .plano-passos .pulado { color: var(--tinta-suave); }
 .plano-passos em { font-style: normal; color: var(--tinta-fraca); }
 .plano p { margin: 4px 0 0; font-size: 12px; }
+
+/* Triagem: o que é cada coluna */
+.natureza { display: flex; align-items: center; gap: 4px; }
+.natureza .campo { min-width: 150px; }
+.natureza.escolhida .campo { border-color: var(--destaque); box-shadow: 0 0 0 2px var(--destaque-fraco); }
+.voltar-detectado {
+  flex: none; width: 24px; height: 24px; display: grid; place-items: center; border: 1px solid var(--linha); border-radius: 5px;
+  background: var(--papel-2); color: var(--tinta-suave); cursor: pointer; font: 600 13px/1 var(--fonte-sans);
+}
+.voltar-detectado:hover:not(:disabled) { color: var(--tinta); border-color: var(--linha-forte); }
+.aviso-natureza {
+  flex: none; width: 20px; height: 20px; display: grid; place-items: center; border-radius: 50%;
+  background: var(--tinta); color: var(--papel); font: 700 12px/1 var(--fonte-sans); cursor: help;
+}

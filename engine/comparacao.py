@@ -16,7 +16,7 @@ import difflib
 import json
 from itertools import combinations
 
-from engine import formulas, normalizacao
+from engine import formulas, natureza, normalizacao
 from engine.area import nomes, tabela, tabela_fisica
 from engine.relacional import _familia
 from engine.sql import LINHA, colunas_de, eh_interna, ident, nome_simples
@@ -46,7 +46,8 @@ def _visiveis(con, fisica: str) -> dict[str, str]:
 def _papeis(item: dict) -> dict[str, str]:
     perfil = (item.get("perfil_limpo") if item.get("relatorio") else item.get("perfil")) or {}
     papeis = {c["nome"]: c["papel"] for c in perfil.get("colunas", [])}
-    papeis.update(item.get("papeis") or {})
+    for coluna, escolha in (item.get("papeis") or {}).items():
+        papeis[coluna] = natureza.papel_de(escolha) or papeis.get(coluna)
     return papeis
 
 

@@ -22,7 +22,8 @@ from pathlib import Path
 
 import duckdb
 
-from engine import graficos, normalizacao, pipeline
+from engine import grao as granulo
+from engine import graficos, natureza, normalizacao, pipeline
 from engine.limites import LOCAL, Limites
 from engine.manipulacao import PassoInvalido
 from engine.perfil import perfilar_tabela
@@ -221,11 +222,33 @@ def _reaplicar(con, item: dict, limites: Limites) -> None:
     item["desfazer_rapido"] = False
     item["relatorio"] = asdict(relatorio) if relatorio else None
     if relatorio:
-        perfil = perfilar_tabela(con, limpa, limites)
-        pipeline.aplicar_papeis(perfil, item["papeis"])
-        item["perfil_limpo"] = asdict(perfil)
+        _perfil_limpo(con, item, limites)
     item["versao"] += 1
     _publicar(con, item)
+
+
+def _perfil_limpo(con, item: dict, limites: Limites) -> None:
+    """O perfil da tabela limpa, com o que o usuário disse de cada coluna e o mesmo
+    "somar ou tirar a média" que a análise vai usar, para a triagem mostrar igual."""
+    limpa = nomes(item["id"])[1]
+    perfil = perfilar_tabela(con, limpa, limites)
+    pipeline.aplicar_papeis(perfil, item["papeis"])
+    granulo.aplicar(perfil, granulo.resolver(con, limpa, perfil, item.get("grao")).tipo)
+    receita = (item["receita"] or []) + item["manipulacao"]
+    natureza.anotar(perfil, natureza.unidades(normalizacao.unidades_da_receita(receita), item["papeis"]),
+                    item["papeis"])
+    item["perfil_limpo"] = asdict(perfil)
+
+
+def trocar_naturezas(con, area: dict, tabela_id: str, escolhas: dict[str, str], limites: Limites = LOCAL) -> None:
+    """O que o usuário disse de cada coluna de uma tabela. O perfil dela é refeito; a análise, se ela é a base."""
+    item = tabela(area, tabela_id)
+    item["papeis"] = {coluna: escolha for coluna, escolha in escolhas.items() if natureza.papel_de(escolha)}
+    if not item.get("relatorio"):
+        return
+    _perfil_limpo(con, item, limites)
+    if tabela_id in dependencias(area, area["base"]):
+        analisar(con, area, limites)
 
 
 def acrescentar_passo(con, area: dict, tabela_id: str, passo: dict) -> dict:
@@ -378,7 +401,7 @@ def descrever_base(area: dict) -> dict:
         return {
             "nome": nomes(item["id"])[1],
             "rotulo": item["nome"],
-            "unidades": normalizacao.unidades_da_receita(receita),
+            "unidades": natureza.unidades(normalizacao.unidades_da_receita(receita), item["papeis"]),
             "derivadas": normalizacao.colunas_derivadas(receita),
             "relatorio": pipeline.relatorio_de(item["relatorio"]) if item.get("relatorio") else None,
             "papeis": item["papeis"],
@@ -403,7 +426,7 @@ def descrever_base(area: dict) -> dict:
     return {
         "nome": visao["nome"],
         "rotulo": visao["nome"],
-        "unidades": unidades,
+        "unidades": natureza.unidades(unidades, visao.get("papeis")),
         "derivadas": vinculadas,
         "relatorio": None,
         "papeis": visao.setdefault("papeis", {}),
