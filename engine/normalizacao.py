@@ -16,7 +16,7 @@ from engine.consultas import faixa_normal
 from engine.limites import LOCAL, Limites
 from engine.perfil import Perfil, PerfilColuna
 from engine import manipulacao
-from engine.sql import LINHA, LISTA_VAZIOS, colunas_de, eh_interna, eh_nulo, ident, literal, nome_simples
+from engine.sql import LINHA, LISTA_VAZIOS, colunas_de, eh_interna, eh_nulo, espacos_comuns, ident, literal, nome_simples
 from engine.tipos import FALSOS, RE_MILHAR, RE_UNIDADE, VERDADEIROS
 
 # "1.234" é mil ou um vírgula dois três quatro? Sozinho o texto não diz, então
@@ -126,7 +126,7 @@ def garantir_macros(con: duckdb.DuckDBPyConnection) -> None:
 # ----- de passo para SQL -----
 
 def _texto(coluna: str) -> str:
-    return f"trim(CAST({ident(coluna)} AS VARCHAR))"
+    return f"trim({espacos_comuns(f'CAST({ident(coluna)} AS VARCHAR)')})"
 
 
 def _expr_vazios(passo: dict) -> str:

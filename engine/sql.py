@@ -17,6 +17,17 @@ def ident(nome: str) -> str:
     return '"' + nome.replace('"', '""') + '"'
 
 
+def espacos_comuns(expressao: str) -> str:
+    """Troca os espaços especiais por espaço comum.
+
+    O Excel escreve moeda como "R$ 1.299,00" com um espaço não separável
+    (U+00A0) depois do R$; há também o estreito (U+202F) e o de algarismo
+    (U+2007). As expressões regulares só reconhecem o espaço comum, e o
+    valor virava texto.
+    """
+    return f"replace(replace(replace({expressao}, chr(160), ' '), chr(8239), ' '), chr(8199), ' ')"
+
+
 def literal(valor: str) -> str:
     """Texto entre aspas simples."""
     return "'" + valor.replace("'", "''") + "'"

@@ -9,7 +9,7 @@ from dataclasses import dataclass, field
 
 import duckdb
 
-from engine.sql import ident, literal
+from engine.sql import espacos_comuns, ident, literal
 
 # Um tipo vale para a coluna quando esta fração dos valores preenchidos encaixa.
 FRACAO_MINIMA = 0.90
@@ -66,7 +66,7 @@ class TipoDetectado:
 
 def detectar(con: duckdb.DuckDBPyConnection, tabela: str, coluna: str, filtro: str) -> TipoDetectado:
     """Tipo de uma coluna de texto. `filtro` é a condição SQL dos valores preenchidos."""
-    v = f"trim({ident(coluna)})"
+    v = f"trim({espacos_comuns(ident(coluna))})"
     # O número sem a unidade e sem o símbolo de moeda estrangeira.
     n = f"regexp_replace(regexp_replace({v}, {literal(RE_UNIDADE)}, '', 'i'), {literal(RE_SIMBOLO)}, '')"
     casa = lambda texto, padrao: f"regexp_full_match({texto}, {literal(padrao)})"

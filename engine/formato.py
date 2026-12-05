@@ -56,9 +56,11 @@ def periodo(dia: date, grao: str) -> str:
 def compacto(numero_bruto: float, unidade: str | None = None) -> str:
     """Para os números grandes do painel: 9.321.770,80 vira "9,32 mi"."""
     absoluto = abs(numero_bruto)
-    for limite, sufixo in ((1e9, " bi"), (1e6, " mi"), (1e4, " mil")):
-        if absoluto >= limite:
-            texto = numero(numero_bruto / limite, 2 if absoluto < limite * 100 else 1) + sufixo
+    # "mil" só a partir de 10 mil (9.876 cabe inteiro), mas a divisão é sempre por mil.
+    # Perto da faixa seguinte já sobe: 999.999 é "1,00 mi", não "1.000,0 mil".
+    for minimo, divisor, sufixo in ((999_950_000, 1e9, " bi"), (999_950, 1e6, " mi"), (1e4, 1e3, " mil")):
+        if absoluto >= minimo:
+            texto = numero(numero_bruto / divisor, 2 if absoluto < divisor * 100 else 1) + sufixo
             break
     else:
         texto = inteiro(numero_bruto) if float(numero_bruto).is_integer() else numero(numero_bruto)
